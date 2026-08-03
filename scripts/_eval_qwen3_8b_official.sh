@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+WS=/path/to/KTAscendRL; cd "$WS"
+export HOME="$WS/.cache/claude_home"; export XDG_CACHE_HOME="$HOME/.cache"
+export TRITON_CACHE_DIR="$HOME/.triton/cache"; export VLLM_CACHE_ROOT="$HOME/vllm"; export TORCH_HOME="$HOME/torch"
+export no_proxy="127.0.0.1,localhost,0.0.0.0,::1"; export NO_PROXY="$no_proxy"
+mkdir -p "$TRITON_CACHE_DIR" "$VLLM_CACHE_ROOT" "$XDG_CACHE_HOME"
+edir="$WS/eval_results/diag_cr25_pilot/qwen3-8b-official"; mkdir -p "$edir"
+DEVICE_GROUPS="0,1" TENSOR_PARALLEL_SIZE=2 SERVE_PROFILE=long \
+MAX_MODEL_LEN=20480 MAX_NUM_SEQS=16 MAX_NUM_BATCHED_TOKENS=20480 GPU_MEMORY_UTILIZATION=0.85 \
+ENABLE_AUTO_TOOL_CHOICE=0 VLLM_EXTRA_ARGS=--enforce-eager HEALTH_TIMEOUT_SECONDS=2400 \
+LCB_SUBSETS=official_v6_20250201_20250531 LCB_MAX_TOKENS=18432 \
+LCB_TEMPERATURE=0.7 LCB_TOP_P=0.8 LCB_TOP_K=20 LCB_EVAL_BATCH_SIZE=16 \
+MODEL_PATH="/path/to/workspace/models/Qwen3-8B" MODEL_NAME=qwen3-8b-official \
+EVAL_DIR="$edir" FRONTEND_PORT=30141 BACKEND_BASE_PORT=30151 \
+bash "$WS/scripts/submit_eval_lcb_one_ckpt.sh"

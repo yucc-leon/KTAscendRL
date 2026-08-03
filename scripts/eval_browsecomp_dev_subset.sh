@@ -1,0 +1,30 @@
+#!/bin/bash
+# Cost-controlled BrowseComp dev subset for checkpoint-to-checkpoint trend checks.
+set -euo pipefail
+
+WORKSPACE="${WORKSPACE:-/path/to/KTAscendRL}"
+MODEL_TAG="${MODEL_TAG:-${BROWSECOMP_MODEL:-model}}"
+RUN_STAMP="$(date +%Y%m%d_%H%M%S)"
+
+export BROWSECOMP_PROVIDER="${BROWSECOMP_PROVIDER:-openai-compatible-agent}"
+export BROWSECOMP_WITH_BROWSING="${BROWSECOMP_WITH_BROWSING:-1}"
+export BROWSECOMP_SEARCH_PROVIDER="${BROWSECOMP_SEARCH_PROVIDER:-serper}"
+export BROWSECOMP_LIMIT="${BROWSECOMP_LIMIT:-20}"
+export BROWSECOMP_SEED="${BROWSECOMP_SEED:-20260521}"
+export BROWSECOMP_MAX_SEARCH_CALLS="${BROWSECOMP_MAX_SEARCH_CALLS:-5}"
+export BROWSECOMP_AGENT_MAX_TURNS="${BROWSECOMP_AGENT_MAX_TURNS:-10}"
+export BROWSECOMP_AGENT_SEARCH_RESULTS="${BROWSECOMP_AGENT_SEARCH_RESULTS:-8}"
+export BROWSECOMP_AGENT_PAGE_CHARS="${BROWSECOMP_AGENT_PAGE_CHARS:-12000}"
+export BROWSECOMP_SCORER_WORKERS="${BROWSECOMP_SCORER_WORKERS:-1}"
+export BROWSECOMP_MAX_PENDING_SCORERS="${BROWSECOMP_MAX_PENDING_SCORERS:-2}"
+export BROWSECOMP_RESUME="${BROWSECOMP_RESUME:-1}"
+export BROWSECOMP_SEARCH_CACHE="${BROWSECOMP_SEARCH_CACHE:-$WORKSPACE/eval_results/search_cache/serper_browsecomp_dev.sqlite}"
+export OUTPUT_DIR="${OUTPUT_DIR:-$WORKSPACE/eval_results/browsecomp_dev_${MODEL_TAG}_${RUN_STAMP}}"
+
+echo "BrowseComp dev subset budget:"
+echo "  limit=$BROWSECOMP_LIMIT seed=$BROWSECOMP_SEED"
+echo "  search_provider=$BROWSECOMP_SEARCH_PROVIDER max_search_calls=$BROWSECOMP_MAX_SEARCH_CALLS"
+echo "  search_cache=$BROWSECOMP_SEARCH_CACHE"
+echo "  output=$OUTPUT_DIR"
+
+exec bash "$WORKSPACE/scripts/eval_browsecomp.sh" "$@"

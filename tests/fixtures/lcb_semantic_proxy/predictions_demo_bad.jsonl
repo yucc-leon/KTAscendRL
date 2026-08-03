@@ -1,0 +1,4 @@
+{"sample_id":"demo_semantic_pair_sum","answer":{"input_protocol":"stdin","objective_type":"construct","core_objects":["array"],"constraint_class":"quadratic_ok","edge_case_tags":["empty_allowed"]}}
+{"sample_id":"demo_principle_pair_sum","answer":{"algorithm_schema":"bruteforce","key_property":"try_all_pairs","complexity":"O(n^2)","bruteforce_failure":"not_applicable"}}
+{"sample_id":"demo_core_pair_sum","answer":"def has_pair_sum(nums, target):\n    return nums[0] + nums[0] == target\n"}
+{"sample_id":"demo_counterexample_pair_sum","answer":{"is_correct":false,"counterexample":[[1,1],2],"failure_type":"boundary_case"}}

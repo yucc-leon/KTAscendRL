@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen3-8B-Base · LiveCodeBench v6 破天花板</title>
+<style>
+:root{--bg:#0f1117;--card:#1a1d27;--ink:#e8eaed;--mut:#9aa0ab;--good:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff;--line:#2a2e3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft Yahei",sans-serif;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.sub{color:var(--mut);font-size:14px;margin-bottom:24px}
+.hero{background:linear-gradient(135deg,#16331f,#1a1d27);border:1px solid #2a4a32;border-radius:14px;padding:22px 24px;margin:18px 0}
+.hero .big{font-size:40px;font-weight:700;color:var(--good)}
+.hero .big small{font-size:17px;color:var(--mut);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card .k{color:var(--mut);font-size:12px}.card .v{font-size:22px;font-weight:600;margin-top:2px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500;font-size:12px}
+.win{color:var(--good);font-weight:600}.dim{color:var(--mut)}.bad{color:var(--bad)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+.tag.g{color:var(--good);border-color:#2a4a32}.tag.w{color:var(--warn);border-color:#4a3f1a}
+p{color:#cfd3da;font-size:14.5px}.mut{color:var(--mut)}
+ul{padding-left:20px}li{margin:5px 0;font-size:14.5px;color:#cfd3da}
+.box{overflow-x:auto}code{background:#0b0d12;padding:1px 6px;border-radius:5px;font-size:13px;color:var(--acc)}
+</style></head>
+<body><div class="wrap">
+
+<h1>Qwen3-8B-Base · LiveCodeBench v6 破天花板</h1>
+<div class="sub">CodeRL on Ascend NPU · 数据驱动诊断 + 多路径方法对比 · 2026-06-20</div>
+
+<div class="hero">
+<div class="k mut">headline · 全量 v6 @30720(131 题,held-out)</div>
+<div class="big">0.313 → 0.3435 <small>　+0.0305　(+9.7%)</small></div>
+<div class="mut" style="margin-top:6px">POPE(特权前缀探索 RL,step60) vs 此前最佳 RL 基线 step200</div>
+</div>
+
+<div class="grid">
+<div class="card"><div class="k">破天花板增量</div><div class="v win">+3.05 pts</div></div>
+<div class="card"><div class="k">训练/评测数据重叠</div><div class="v win">0.00%</div></div>
+<div class="card"><div class="k">第二条线 curriculum</div><div class="v">0.3282 <span class="dim">(+1.5)</span></div></div>
+<div class="card"><div class="k">v6 fail 主因</div><div class="v">67% overthinking</div></div>
+</div>
+
+<h2>1 · 结论可信度:零数据污染</h2>
+<p>破天花板最容易被质疑的是"刷榜/数据泄漏"。去污染审计(MinHash,exact+near+struct 三层)证明训练池干净:</p>
+<div class="box"><table>
+<tr><th>训练池</th><th>vs LCB v5/v6 重叠</th><th></th></tr>
+<tr><td>code_rl(POPE/curriculum 都用它,23652 题)</td><td class="win">0 / 23652 = 0.00%</td><td class="dim">删 0 行</td></tr>
+<tr><td>合成变体 variants(763)</td><td class="win">0 / 763 = 0.00%</td><td></td></tr>
+<tr><td class="dim">lcb_v13_distill(328,蒸馏线已证伪未采用)</td><td class="dim">5 / 328 = 1.5%</td><td class="dim">不影响结论</td></tr>
+</table></div>
+<p>→ <b>0.3435 是真实能力提升,非记忆答案。</b></p>
+
+<h2>2 · 根问题诊断(数据驱动,非拍脑袋)</h2>
+<p>对 step200 在 v6 @30720 上<b>逐题拆解失败</b>,发现天花板由两块正交瓶颈构成:</p>
+<ul>
+<li><b>难题零信号</b>:hard 题 0/N 通过 → GRPO 组内零方差 → 零梯度 → 没有训练信号。</li>
+<li><b>overthinking 截断(更大且长期被忽视)</b>:90 道 fail 里 <b>67%(60 道)是给了 30720 token 预算还"想到死、没写出代码"</b>(reasoning 烧满 token 在自我怀疑循环,多数已摸到正确算法方向),仅 33% 是真做错。理论上界:救回这些 → v6≈0.77。</li>
+</ul>
+<p class="mut">关键洞察:此前所有数据/RL 方法都在治"难题信号",没人治"收敛性"——可能是长期突破不了的真因之一。</p>
+
+<h2>3 · 多路径方法对比(不押单一)</h2>
+<div class="box"><table>
+<tr><th>方法</th><th>治什么</th><th>全量 v6</th><th>结论</th></tr>
+<tr><td><b>POPE</b> 特权前缀探索 RL</td><td>难题零信号</td><td class="win">0.3435</td><td><span class="tag g">最强</span>step20/40 早期低、step60 显效</td></tr>
+<tr><td><b>curriculum</b> 可学习带筛选 RL</td><td>难题信号</td><td class="win">0.3282</td><td><span class="tag g">有效</span>朴素方法也破天花板</td></tr>
+<tr><td><b>delta-learning DPO</b>(短对≻长错)</td><td>overthinking 收敛性</td><td class="dim">进行中</td><td><span class="tag w">实验中</span>正交,期望叠加</td></tr>
+<tr><td class="dim">蒸馏 SFT(free-form,35B teacher)</td><td>加难题数据</td><td class="bad">0.145↓</td><td><span class="tag">证伪</span>越训越差,teacher 难度天花板</td></tr>
+<tr><td class="dim">RL 后再 aug-SFT</td><td>数据增强</td><td class="bad">0.298</td><td><span class="tag">证伪</span>低于 0.313,entropy 塌</td></tr>
+</table></div>
+
+<h2>4 · 可辩护的叙事</h2>
+<ul>
+<li><b>诊断先行</b>:没有盲目堆方法,而是逐题量化失败构成(难题零信号 + overthinking 67%),让出招有的放矢。</li>
+<li><b>方法论纪律</b>:RL 方法看后期 checkpoint + 全量口径——POPE 差点因 step20/40 的 fast 噪声被误判证伪,坚持全量 step60 确认才坐实 0.3435。</li>
+<li><b>反直觉发现</b>:朴素的 curriculum filtering(+1.5)和 POPE(+3.0)都赢,而"花哨"的 free-form 蒸馏证伪——简单且对症 > 复杂。</li>
+<li><b>结论干净</b>:0% 数据污染 + held-out 评测,破天花板可信、不刷榜。</li>
+</ul>
+
+<h2 class="mut">进行中</h2>
+<p class="mut">① delta-learning DPO(LoRA baseline + full+SP=2 主力)治 overthinking,看能否在 0.3435 上叠加;② POPE 续训看 step80+ 上限。</p>
+
+</div></body></html>

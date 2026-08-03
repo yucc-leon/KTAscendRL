@@ -1,0 +1,4 @@
+{"sample_id":"demo_semantic_pair_sum","answer":{"input_protocol":"call_based","objective_type":"decide","core_objects":["array","target","pair"],"constraint_class":"linear","edge_case_tags":["duplicates","negative_values","single_element"]}}
+{"sample_id":"demo_principle_pair_sum","answer":{"algorithm_schema":"hash_set","key_property":"complement_lookup","complexity":"O(n)","bruteforce_failure":"quadratic_too_large"}}
+{"sample_id":"demo_core_pair_sum","answer":"def has_pair_sum(nums, target):\n    seen = set()\n    for x in nums:\n        if target - x in seen:\n            return True\n        seen.add(x)\n    return False\n"}
+{"sample_id":"demo_counterexample_pair_sum","answer":{"is_correct":false,"counterexample":[[1],2],"failure_type":"same_element_reuse"}}
